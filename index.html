@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SerialSentry | Bit Error Detection Game</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">SS</div>
+        <div>
+          <div class="brand-name">SERIAL<span>SENTRY</span></div>
+          <div class="brand-sub">BIT ERROR DETECTION SIMULATOR</div>
+        </div>
+      </div>
+      <div class="top-status"><span class="pulse"></span> SYSTEM ONLINE <span class="top-divider">|</span> SOLO MODE</div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div>
+          <div class="eyebrow">DIGITAL SYSTEMS • INTERACTIVE LAB</div>
+          <h1>Protect the <span>data stream.</span></h1>
+          <p>You are the Sentry. The computer is the Hacker. Inspect each transmission and stop corrupted frames from getting through.</p>
+        </div>
+        <div class="hero-chip"><span class="chip-label">TARGET SCORE</span><strong>09</strong><span class="chip-foot">FIRST TO NINE</span></div>
+      </section>
+
+      <section class="score-row">
+        <div class="score-card sentry-card">
+          <div class="score-head"><span class="role-dot sentry-dot"></span> YOU · SENTRY</div>
+          <div class="score-number" id="sentryScore">00</div>
+          <div class="score-caption">DETECTED ERRORS</div>
+        </div>
+        <div class="round-card">
+          <div class="round-label">ROUND</div>
+          <div class="round-number" id="roundNumber">01</div>
+          <div class="round-line"></div>
+          <div class="round-label" id="levelBadge">PARITY LEVEL</div>
+        </div>
+        <div class="score-card hacker-card">
+          <div class="score-head"><span class="role-dot hacker-dot"></span> COMPUTER · HACKER</div>
+          <div class="score-number" id="hackerScore">00</div>
+          <div class="score-caption">UNDETECTED / MISSED</div>
+        </div>
+      </section>
+
+      <section class="control-grid">
+        <article class="panel setup-panel">
+          <div class="panel-title"><span class="step">01</span><div><h2>Transmission setup</h2><p>Choose the error-detection level.</p></div></div>
+          <div class="level-options">
+            <button class="level-btn active" id="parityMode" type="button">
+              <span class="level-icon">P</span><span><b>Parity Only</b><small>Detects odd-bit errors</small></span><span class="level-check">✓</span>
+            </button>
+            <button class="level-btn" id="crcMode" type="button">
+              <span class="level-icon crc-icon">CRC</span><span><b>Parity + CRC</b><small>Checks data and CRC field</small></span><span class="level-check">✓</span>
+            </button>
+          </div>
+          <div class="data-entry">
+            <label for="dataInput">SENDER DATA · 8 BITS</label>
+            <div class="input-line">
+              <input id="dataInput" type="text" maxlength="8" value="10110010" spellcheck="false" autocomplete="off">
+              <button id="randomDataBtn" class="small-button" type="button">RANDOM</button>
+            </div>
+            <div class="input-help">Enter exactly 8 binary digits (0 or 1).</div>
+          </div>
+          <div class="actions">
+            <button id="sendBtn" class="primary-button" type="button"><span>▶</span> SEND FRAME</button>
+            <button id="resetBtn" class="reset-button" type="button">↻ RESET GAME</button>
+          </div>
+        </article>
+
+        <article class="panel hacker-panel">
+          <div class="panel-title"><span class="step red-step">02</span><div><h2>Hacker activity</h2><p>The computer may inject bit errors.</p></div></div>
+          <div class="hacker-visual">
+            <div class="hacker-symbol">⌁</div>
+            <div><b>INTRUSION SIMULATOR</b><small id="hackerState">Waiting for transmission…</small></div>
+            <span class="hacker-state-pill" id="intrusionPill">STANDBY</span>
+          </div>
+          <div class="hacker-stats">
+            <div><span>FLIPPED BITS</span><strong id="flipCount">—</strong></div>
+            <div><span>LINE STATUS</span><strong id="lineStatus">IDLE</strong></div>
+          </div>
+          <div class="warning-note"><span>!</span><p>In Solo Mode, the computer automatically chooses whether and where to flip bits. You cannot see the original received frame until the round is checked.</p></div>
+        </article>
+      </section>
+
+      <section class="panel transmission-panel">
+        <div class="panel-title"><span class="step">03</span><div><h2>Serial transmission line</h2><p>17 bits travel from Sender to Sentry, one bit at a time.</p></div><div class="transmission-meta" id="transmissionMeta">READY TO SEND</div></div>
+        <div class="route">
+          <div class="endpoint"><div class="endpoint-icon">TX</div><b>SENDER</b><small>Build frame</small></div>
+          <div class="wire-area">
+            <div class="wire"></div><div class="traveller" id="traveller">0</div>
+            <div class="bit-track" id="bitTrack">
+              <span class="bit-placeholder">Frame bits will appear here after SEND</span>
+            </div>
+          </div>
+          <div class="endpoint"><div class="endpoint-icon rx-icon">RX</div><b>SENTRY</b><small>Check frame</small></div>
+        </div>
+        <div class="progress-wrap"><div class="progress-label"><span>TRANSMISSION PROGRESS</span><b id="progressText">0 / 17 BITS</b></div><div class="progress-bar"><div id="progressFill"></div></div></div>
+        <div class="frame-legend"><span><i class="legend-data"></i> DATA (8)</span><span><i class="legend-crc"></i> CRC (8)</span><span><i class="legend-parity"></i> PARITY (1)</span><span><i class="legend-flip"></i> FLIPPED BIT</span></div>
+      </section>
+
+      <section class="lower-grid">
+        <article class="panel checks-panel">
+          <div class="panel-title"><span class="step">04</span><div><h2>Receiver checks</h2><p>Run the checks after the frame arrives.</p></div></div>
+          <div class="check-list">
+            <div class="check-item"><div class="check-icon">P</div><div class="check-copy"><b>EVEN PARITY CHECK</b><small>Data bits + parity bit</small></div><span class="check-result waiting" id="parityResult">WAITING</span></div>
+            <div class="check-item"><div class="check-icon crc-check-icon">C</div><div class="check-copy"><b>CRC-8 CHECK</b><small>Recalculate and compare CRC</small></div><span class="check-result waiting" id="crcResult">WAITING</span></div>
+          </div>
+          <div class="decision-area">
+            <div class="decision-title">YOUR DECISION <span>What should the Sentry do?</span></div>
+            <div class="decision-buttons">
+              <button id="rejectBtn" class="decision-button reject" type="button" disabled>✕ FLAG / REJECT</button>
+              <button id="acceptBtn" class="decision-button accept" type="button" disabled>✓ ACCEPT FRAME</button>
+            </div>
+            <div id="decisionHint" class="decision-hint">Send a frame to begin. Then inspect the receiver checks and make your decision.</div>
+          </div>
+        </article>
+
+        <article class="panel result-panel">
+          <div class="panel-title"><span class="step">05</span><div><h2>Round report</h2><p>Understand what happened on the line.</p></div></div>
+          <div class="report-state" id="reportState"><div class="report-icon">◎</div><b>AWAITING FRAME</b><p>Start a transmission to see the round report.</p></div>
+          <div class="report-details" id="reportDetails">
+            <div><span>Original data</span><b>—</b></div>
+            <div><span>Received data</span><b>—</b></div>
+            <div><span>Original CRC</span><b>—</b></div>
+            <div><span>Received CRC</span><b>—</b></div>
+            <div><span>Actual corruption</span><b>—</b></div>
+          </div>
+        </article>
+      </section>
+
+      <section class="how-panel">
+        <div><span class="eyebrow">LEARN WHILE YOU PLAY</span><h2>Why two checks?</h2></div>
+        <div class="learn-cards">
+          <div><b class="learn-p">PARITY</b><p>Even parity catches an odd number of flips in the protected data and parity bit. Two data-bit flips can cancel out and pass.</p></div>
+          <div><b class="learn-c">CRC</b><p>CRC compares a calculated check value with the received CRC. It can detect many multi-bit patterns that parity misses.</p></div>
+        </div>
+      </section>
+      <footer>SerialSentry · Digital Systems Simulation · No hardware required</footer>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="modal-backdrop hidden" id="gameOverModal">
+    <div class="modal">
+      <div class="modal-kicker">MATCH COMPLETE</div>
+      <div class="modal-trophy">✦</div>
+      <h2 id="winnerTitle">Sentry wins!</h2>
+      <p id="winnerText">You reached 9 points.</p>
+      <button id="playAgainBtn" class="primary-button" type="button">PLAY AGAIN</button>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
